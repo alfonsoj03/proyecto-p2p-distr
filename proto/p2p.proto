@@ -1,0 +1,199 @@
+syntax = "proto3";
+
+package p2p;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// Definición del servicio P2P
+service P2PService {
+    // Gestión de peers
+    rpc RegisterPeer(PeerRegistration) returns (PeerResponse);
+    rpc UnregisterPeer(PeerInfo) returns (PeerResponse);
+    rpc GetPeers(google.protobuf.Empty) returns (PeerListResponse);
+    rpc PingPeer(PeerInfo) returns (PeerResponse);
+    
+    // Gestión de archivos
+    rpc GetFiles(FileQuery) returns (FileListResponse);
+    rpc SearchFiles(SearchRequest) returns (FileListResponse);
+    rpc GetFileInfo(FileRequest) returns (FileInfoResponse);
+    
+    // Transferencias
+    rpc InitiateTransfer(TransferRequest) returns (TransferResponse);
+    rpc GetTransferStatus(TransferStatusRequest) returns (TransferStatusResponse);
+    
+    // Streaming para transferencias
+    rpc DownloadFile(FileDownloadRequest) returns (stream FileChunk);
+    rpc UploadFile(stream FileChunk) returns (FileUploadResponse);
+    
+    // Health check
+    rpc HealthCheck(google.protobuf.Empty) returns (HealthResponse);
+}
+
+// Mensajes para peers
+message PeerInfo {
+    string peer_id = 1;
+    string name = 2;
+    string ip = 3;
+    int32 port = 4;
+    int32 rest_port = 5;
+    int32 grpc_port = 6;
+    string status = 7;
+    google.protobuf.Timestamp last_seen = 8;
+    int32 files_count = 9;
+    repeated string capabilities = 10;
+}
+
+message PeerRegistration {
+    PeerInfo peer_info = 1;
+    repeated string friend_peers = 2;
+}
+
+message PeerResponse {
+    bool success = 1;
+    string message = 2;
+    PeerInfo peer_info = 3;
+}
+
+message PeerListResponse {
+    bool success = 1;
+    string message = 2;
+    repeated PeerInfo peers = 3;
+    int32 total_count = 4;
+}
+
+// Mensajes para archivos
+message FileInfo {
+    string file_id = 1;
+    string filename = 2;
+    string file_path = 3;
+    int64 file_size = 4;
+    string file_type = 5;
+    string mime_type = 6;
+    string checksum = 7;
+    string owner_peer_id = 8;
+    google.protobuf.Timestamp created_at = 9;
+    google.protobuf.Timestamp modified_at = 10;
+    int32 download_count = 11;
+    repeated string tags = 12;
+    map<string, string> metadata = 13;
+}
+
+message FileQuery {
+    string peer_id = 1;
+    string file_type = 2;
+    int32 limit = 3;
+    int32 offset = 4;
+}
+
+message SearchRequest {
+    string query = 1;
+    string file_type = 2;
+    int64 min_size = 3;
+    int64 max_size = 4;
+    string peer_id = 5;
+    repeated string tags = 6;
+    int32 limit = 7;
+}
+
+message FileRequest {
+    string file_id = 1;
+    string peer_id = 2;
+}
+
+message FileInfoResponse {
+    bool success = 1;
+    string message = 2;
+    FileInfo file_info = 3;
+}
+
+message FileListResponse {
+    bool success = 1;
+    string message = 2;
+    repeated FileInfo files = 3;
+    int32 total_count = 4;
+    double query_time = 5;
+    repeated string searched_peers = 6;
+}
+
+// Mensajes para transferencias
+message TransferRequest {
+    string file_id = 1;
+    string source_peer_id = 2;
+    string target_peer_id = 3;
+    string transfer_type = 4;
+    int32 chunk_size = 5;
+    int32 priority = 6;
+}
+
+message TransferResponse {
+    bool success = 1;
+    string message = 2;
+    string transfer_id = 3;
+    TransferStatus transfer_status = 4;
+}
+
+message TransferStatus {
+    string transfer_id = 1;
+    string file_id = 2;
+    string status = 3;
+    double progress = 4;
+    int64 bytes_transferred = 5;
+    int64 total_bytes = 6;
+    double speed = 7;
+    google.protobuf.Timestamp started_at = 8;
+    google.protobuf.Timestamp completed_at = 9;
+    string error_message = 10;
+}
+
+message TransferStatusRequest {
+    string transfer_id = 1;
+}
+
+message TransferStatusResponse {
+    bool success = 1;
+    string message = 2;
+    TransferStatus transfer_status = 3;
+}
+
+// Mensajes para streaming de archivos
+message FileDownloadRequest {
+    string file_id = 1;
+    string peer_id = 2;
+    int64 offset = 3;
+    int32 chunk_size = 4;
+}
+
+message FileChunk {
+    string file_id = 1;
+    string transfer_id = 2;
+    int64 offset = 3;
+    bytes data = 4;
+    bool is_last = 5;
+    string checksum = 6;
+}
+
+message FileUploadResponse {
+    bool success = 1;
+    string message = 2;
+    string file_id = 3;
+    int64 bytes_received = 4;
+}
+
+// Mensajes generales
+message HealthResponse {
+    string status = 1;
+    google.protobuf.Timestamp timestamp = 2;
+    double uptime = 3;
+    string version = 4;
+    map<string, string> services = 5;
+}
+
+message NetworkStats {
+    int32 total_peers = 1;
+    int32 active_peers = 2;
+    int64 total_files = 3;
+    int64 total_size = 4;
+    int32 active_transfers = 5;
+    double network_load = 6;
+}

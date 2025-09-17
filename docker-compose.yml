@@ -1,0 +1,157 @@
+# Docker Compose para Red P2P Multi-Peer
+version: '3.8'
+
+services:
+  # Peer 1 - Nodo Directory Principal
+  peer1:
+    build: .
+    container_name: p2p_peer1
+    hostname: peer1
+    ports:
+      - "8001:8001"  # REST API
+      - "9001:9001"  # gRPC
+    volumes:
+      - ./files/peer1:/app/files/peer1
+      - ./logs:/app/logs
+      - ./config/peer1.yaml:/app/config/peer1.yaml:ro
+    environment:
+      - PEER_ID=peer_001
+      - PEER_NAME=Directory Peer 1
+      - PYTHONPATH=/app
+    command: ["python", "main.py", "--config", "config/peer1.yaml"]
+    networks:
+      - p2p_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Peer 2 - Nodo de Archivos
+  peer2:
+    build: .
+    container_name: p2p_peer2
+    hostname: peer2
+    ports:
+      - "8002:8002"  # REST API
+      - "9002:9002"  # gRPC
+    volumes:
+      - ./files/peer2:/app/files/peer2
+      - ./logs:/app/logs
+      - ./config/peer2.yaml:/app/config/peer2.yaml:ro
+    environment:
+      - PEER_ID=peer_002
+      - PEER_NAME=File Peer 2
+      - PYTHONPATH=/app
+    command: ["python", "main.py", "--config", "config/peer2.yaml"]
+    networks:
+      - p2p_network
+    depends_on:
+      - peer1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Peer 3 - Nodo de Archivos
+  peer3:
+    build: .
+    container_name: p2p_peer3
+    hostname: peer3
+    ports:
+      - "8003:8003"  # REST API
+      - "9003:9003"  # gRPC
+    volumes:
+      - ./files/peer3:/app/files/peer3
+      - ./logs:/app/logs
+      - ./config/peer3.yaml:/app/config/peer3.yaml:ro
+    environment:
+      - PEER_ID=peer_003
+      - PEER_NAME=File Peer 3
+      - PYTHONPATH=/app
+    command: ["python", "main.py", "--config", "config/peer3.yaml"]
+    networks:
+      - p2p_network
+    depends_on:
+      - peer1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Peer 4 - Nodo adicional opcional
+  peer4:
+    build: .
+    container_name: p2p_peer4
+    hostname: peer4
+    ports:
+      - "8004:8004"  # REST API
+      - "9004:9004"  # gRPC
+    volumes:
+      - ./files/peer4:/app/files/peer4
+      - ./logs:/app/logs
+      - ./config/peer4.yaml:/app/config/peer4.yaml:ro
+    environment:
+      - PEER_ID=peer_004
+      - PEER_NAME=File Peer 4
+      - PYTHONPATH=/app
+    command: ["python", "main.py", "--config", "config/peer4.yaml"]
+    networks:
+      - p2p_network
+    depends_on:
+      - peer1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    profiles:
+      - extended  # Solo se inicia con --profile extended
+
+  # Monitor de red (opcional)
+  monitor:
+    image: nginx:alpine
+    container_name: p2p_monitor
+    ports:
+      - "8080:80"
+    volumes:
+      - ./monitor/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./monitor/index.html:/usr/share/nginx/html/index.html:ro
+    networks:
+      - p2p_network
+    depends_on:
+      - peer1
+      - peer2
+      - peer3
+    restart: unless-stopped
+    profiles:
+      - monitor
+
+networks:
+  p2p_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  peer1_files:
+    driver: local
+  peer2_files:
+    driver: local
+  peer3_files:
+    driver: local
+  peer4_files:
+    driver: local
+  p2p_logs:
+    driver: local
