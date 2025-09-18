@@ -263,7 +263,7 @@ python run_tests.py
 
 ---
 
-**Autor**: [Tu Nombre]
+**Autor**: Juan David Acevedo, Esteban Quiceno, Alfonso Jiménez
 **Fecha**: Septiembre 2024  
 **Curso**: Sistemas Distribuidos
-**Universidad**: [Tu Universidad]
+**Universidad**: Universidad Pontificia Bolivariana
