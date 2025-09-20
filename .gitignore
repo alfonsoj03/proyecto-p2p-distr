@@ -67,3 +67,25 @@ config/*_production.yaml
 tmp/
 temp/
 .tmp/
+
+# Subida al repositorio nuevo
+/cli.py
+/docker-compose.yml
+/Dockerfile
+/files.zip
+/GUIA_EJECUCION.md
+/INFORME_TECNICO.md
+/README.md
+/main.py
+/run_tests.py
+/shared/
+/services/file/__pycache__
+/services/file/__init__.py
+/services/file/
+/services/directory/
+/services/transfer/*
+/client/
+/.desarrolloPtoP
+/scripts/setup.py
+/scripts/start_peers.bat
+/scripts/start_peers.sh

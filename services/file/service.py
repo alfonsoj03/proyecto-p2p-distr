@@ -489,3 +489,33 @@ def init_file_service(config: PeerConfig) -> FileService:
     global file_service
     file_service = FileService(config)
     return file_service
+
+# ------------------------------
+# API SIMPLE EN MEMORIA (sin modelos)
+# ------------------------------
+# Índice simple en memoria por proceso (un proceso = un nodo)
+_SIMPLE_INDEX: List[dict] = []
+
+def indexar(paths: List[str]) -> int:
+    """Indexa rutas de archivos de forma simple en memoria.
+    No usa modelos ni async. Si una ruta no existe, igual se agrega con size=0.
+    Retorna el número de entradas agregadas.
+    """
+    added = 0
+    for p in paths or []:
+        try:
+            size = os.path.getsize(p) if os.path.exists(p) else 0
+        except Exception:
+            size = 0
+        entry = {
+            "filename": os.path.basename(p),
+            "path": p,
+            "size": size,
+        }
+        _SIMPLE_INDEX.append(entry)
+        added += 1
+    return added
+
+def listar_archivos() -> List[dict]:
+    """Devuelve el índice simple en memoria."""
+    return list(_SIMPLE_INDEX)
